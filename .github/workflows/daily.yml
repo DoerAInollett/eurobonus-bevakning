@@ -1,0 +1,101 @@
+name: Daglig EuroBonus-bevakning
+
+on:
+  schedule:
+    - cron: "17 5 * * *"     # varje dag ca 06:17 svensk vintertid (07:17 sommartid)
+  workflow_dispatch:          # "Kör sökning nu" från webbsidan eller Actions-fliken
+
+# Minsta möjliga rättighet. Bara jobbet "save" får skriva till repot.
+permissions:
+  contents: read
+
+concurrency:
+  group: bevakning
+  cancel-in-progress: false
+
+# Externa actions är låsta till exakta commits. Dependabot föreslår uppdateringar.
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Installera
+        run: |
+          pip install --require-hashes --only-binary=:all: -r requirements-lock.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Sök, räkna statistik och skicka mejl
+        env:
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          THRESHOLD_PERCENT: ${{ vars.THRESHOLD_PERCENT }}
+          BEVAKNING_SOURCE: ${{ vars.BEVAKNING_SOURCE }}
+          DASHBOARD_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python -m bevakning.main
+
+      - name: Spara råsvar från SAS (för felsökning, 7 dagar)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sas-raw
+          path: raw/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Körs även om mejlet misslyckas, så att dagens priser inte går förlorade
+      - name: Skicka resultatet vidare
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bevakning-data
+          path: |
+            data/history.json
+            docs/data.json
+          retention-days: 1
+
+  save:
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: bevakning-data
+          path: ${{ runner.temp }}/incoming
+
+      # Bara de två datafilerna kopieras in, och bara om de är giltig JSON
+      - name: Spara historik och uppdatera webbsidan
+        env:
+          INCOMING: ${{ runner.temp }}/incoming
+        run: |
+          for f in data/history.json docs/data.json; do
+            if [ -f "$INCOMING/$f" ]; then
+              python3 -m json.tool "$INCOMING/$f" > /dev/null
+              cp "$INCOMING/$f" "$f"
+              git add "$f"
+            fi
+          done
+          git config user.name "eurobonus-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git diff --cached --quiet || git commit -m "Bevakning $(date +%F)"
+          git push

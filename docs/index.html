@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EuroBonus-bevakning · Stockholm</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#14171c;--ink2:#4b5563;--muted:#8a919c;--line:#e6e8ec;
+    --accent:#1f4fd1;--good:#0a7d3b;--goodbg:#e7f5ec;--warn:#a85a00;--warnbg:#fdf1e2;--grid:#eef0f3}
+  @media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--ink:#eceef2;--ink2:#b6bcc6;
+    --muted:#7c838f;--line:#2a2e36;--accent:#7aa2ff;--good:#4cc27c;--goodbg:#13281c;--warn:#f0a54a;
+    --warnbg:#2c2113;--grid:#23262d}}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;
+    background:var(--bg);color:var(--ink)}
+  header{padding:20px 16px 8px;max-width:980px;margin:auto}
+  h1{font-size:22px;margin:0}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  nav{display:flex;gap:4px;max-width:980px;margin:8px auto 0;padding:0 16px}
+  nav button{border:0;background:none;padding:10px 12px;font:inherit;color:var(--ink2);
+    border-bottom:2px solid transparent;cursor:pointer}
+  nav button.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+  main{max-width:980px;margin:auto;padding:12px 16px 48px}
+  section{display:none} section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  .deal{border-left:4px solid var(--good)}
+  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;font-weight:600}
+  .pill.deal{background:var(--goodbg);color:var(--good);border:0}
+  .pill.above{background:var(--warnbg);color:var(--warn)}
+  .pill.muted{background:var(--grid);color:var(--ink2)}
+  .meta{color:var(--muted);font-size:13px;margin-top:4px}
+  .meta a{color:var(--accent)}
+  h2{font-size:16px;margin:22px 0 10px}
+  .banner{background:var(--warnbg);color:var(--warn);padding:10px 14px;border-radius:10px;margin-bottom:12px;font-size:14px}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  select,input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+    background:var(--card);color:var(--ink)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+  th{color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;user-select:none}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr{cursor:pointer} tbody tr:hover{background:var(--grid)}
+  .tablewrap{overflow-x:auto}
+  .chart{position:relative}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:12px;
+    padding:6px 8px;border-radius:6px;white-space:nowrap;display:none}
+  label{display:block;font-size:13px;color:var(--ink2);margin:12px 0 4px}
+  .full{width:100%}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;margin:14px 8px 0 0}
+  .btn.sec{background:var(--grid);color:var(--ink)}
+  .msg{margin-top:10px;font-size:14px}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin-top:6px}
+  .sw{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:5px;background:var(--accent)}
+  .sw.dash{background:none;border-top:2px dashed var(--muted);height:0}
+  small{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>EuroBonus-resor från Stockholm</h1>
+  <div class="sub" id="sub">Laddar…</div>
+</header>
+<nav>
+  <button class="on" data-tab="today">Idag</button>
+  <button data-tab="all">Alla resor</button>
+  <button data-tab="settings">Inställningar</button>
+</nav>
+<main>
+  <section id="today" class="on">
+    <div id="demo"></div>
+    <h2>Extra billigt idag</h2>
+    <div id="deals"></div>
+    <h2>Bevakas alltid</h2>
+    <div id="always"></div>
+  </section>
+
+  <section id="all">
+    <div class="filters">
+      <input id="q" placeholder="Sök destination">
+      <select id="fTrip"><option value="">Alla resetyper</option><option value="roundtrip">Tur och retur</option><option value="oneway">Enkel</option></select>
+      <select id="fCabin"><option value="">Alla klasser</option><option value="economy">Ekonomi</option><option value="business">Business/Plus</option></select>
+    </div>
+    <div class="card" id="detail" style="display:none"></div>
+    <div class="tablewrap"><table>
+      <thead><tr>
+        <th data-s="name">Destination</th><th data-s="trip_label">Typ</th><th data-s="cabin">Klass</th>
+        <th class="num" data-s="eff">Idag</th><th class="num" data-s="normal_eff">Normalt</th>
+        <th class="num" data-s="pct_below">Skillnad</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="settings">
+    <div class="card">
+      <b>Mejl och tröskel</b>
+      <p class="meta">Inställningarna sparas krypterat i ditt GitHub-repo (som hemlighet/variabel) och används från nästa körning. Mejladresserna syns aldrig publikt.</p>
+      <label for="mail">Mejladress(er) – separera flera med komma</label>
+      <input id="mail" class="full" type="email" multiple placeholder="namn@exempel.se" autocomplete="off">
+      <small>Lämna tomt för att behålla nuvarande mottagare.</small>
+      <label for="thr">Räkna som extra billig när priset är minst … % under normalt</label>
+      <input id="thr" type="number" min="5" max="90" step="5">
+      <label for="tok">GitHub-token (fine-grained, behörighet: Secrets, Variables och Actions = Read and write för detta repo)</label>
+      <input id="tok" class="full" type="password" placeholder="github_pat_…" autocomplete="off">
+      <small>Token sparas inte. Klistra in den varje gång du ändrar något.</small>
+      <label for="repo">Repo</label>
+      <input id="repo" class="full" placeholder="användare/eurobonus-bevakning">
+      <div>
+        <button class="btn" id="save">Spara</button>
+        <button class="btn sec" id="runnow">Kör sökning nu</button>
+      </div>
+      <div class="msg" id="smsg"></div>
+    </div>
+  </section>
+</main>
+
+<script src="sealbox.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

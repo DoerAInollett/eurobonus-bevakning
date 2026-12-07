@@ -1,0 +1,78 @@
+# ------------------------------------------------------------------
+#  EuroBonus-bevakning – inställningar
+#  Ändra fritt. Mejladresser och tröskel kan även ändras på webbsidan
+#  (fliken "Inställningar"), då sparas de som GitHub-hemligheter/variabler
+#  och går före värdena här.
+# ------------------------------------------------------------------
+
+origin: ARN            # Stockholm Arlanda
+
+# Datakälla: "sas" (läser flysas.com) eller "demo" (påhittad testdata)
+source: sas
+
+# Vilka resor som söks
+trip_types: [oneway, roundtrip]   # enkelresor och tur och retur
+cabins: [economy, business]       # economy = SAS Go, business = SAS Plus/Business
+include_partners: true            # SkyTeam-partners (krävs för t.ex. Aruba via KLM)
+
+# Tur och retur byggs av en utresa + en hemresa med så här många nätter emellan
+roundtrip_nights: [4, 7]
+
+# Datum som provas: var N:e dag från "days_ahead_min" till "days_ahead_max"
+days_ahead_min: 14
+days_ahead_max: 120
+date_step_days: 14
+
+# Destinationer som bevakas (IATA-kod: namn). Lägg till/ta bort som du vill.
+destinations:
+  ROM: Rom
+  BCN: Barcelona
+  LON: London
+  PAR: Paris
+  AMS: Amsterdam
+  BER: Berlin
+  MUC: München
+  NCE: Nice
+  MAD: Madrid
+  AGP: Málaga
+  ATH: Aten
+  LIS: Lissabon
+  MIL: Milano
+  PRG: Prag
+  VIE: Wien
+  DBV: Dubrovnik
+  SPU: Split
+  PMI: Palma
+  NYC: New York
+  CHI: Chicago
+  MIA: Miami
+  LAX: Los Angeles
+  BKK: Bangkok
+  TYO: Tokyo
+
+# Följs ALLTID och tas med i varje dagligt mejl, oavsett pris
+always_include:
+  AUA: Aruba
+
+# --- Statistik ---
+# Resa räknas som "extra billig" när den är minst så här många procent
+# under sitt normalpris (median över historiken). Kan ändras på webbsidan.
+threshold_percent: 30
+history_days: 60          # hur långt bak "normalpriset" räknas
+min_history_days: 5       # minsta antal dagar historik innan jämförelser görs
+
+# Ungefärligt värde på en EuroBonus-poäng i kronor. Används för att väga ihop
+# poäng + skatter/avgifter till en "effektiv kostnad" i statistiken.
+sek_per_point: 0.08
+
+# --- Mejl ---
+email:
+  enabled: true
+  send_when_no_deals: true   # skicka ändå (med Aruba-läget) om inget är extra billigt
+  subject_prefix: "EuroBonus-fynd"
+
+# --- Teknik ---
+sas_market: se-sv          # flysas.com/<market>/
+request_delay_seconds: 4   # paus mellan sökningar (var snäll mot SAS)
+max_searches_per_run: 400
+save_raw_responses: true   # sparar SAS råsvar för felsökning (laddas upp som artefakt)
